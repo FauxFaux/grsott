@@ -149,6 +149,38 @@ Be aware that this prints the full decoded body for an unknown key and can
 expose serial numbers. Also, counting `bulk-print` lines does not count
 packets: every recognized telemetry packet produces many field rows.
 
+### Historical observations: `observations-csv`
+
+```sh
+cargo run --quiet --bin observations-csv -- --skip-errors elocalLoadTotal *.pcapng \
+  > /tmp/load-consumption-observations.csv
+```
+
+This exports CSV (`time,<field name>,...`) using UTC capture timestamps and
+the scaled `065104` field definitions in `src/tables.rs`. `elocalLoadTotal` is
+lifetime load consumption in kWh. Select one or more named `065104` fields,
+separated by commas, in the desired column order:
+
+```sh
+cargo run --quiet --bin observations-csv -- \
+  elocalLoadTotal,elocalLoadToday,eacTotal *.pcapng > /tmp/energy-observations.csv
+```
+
+Each row contains values from one packet. Missing fields produce empty cells;
+packets missing every selected field are omitted. Unknown or duplicate field
+names are rejected.
+Only inverter-to-server packets containing a selected field are included; short
+acknowledgements are skipped. All observations are sorted by capture time
+across input files, retaining repeated values and duplicate observations.
+Device identifiers are omitted; use captures from one inverter per export.
+These are captured observations,
+not proof that an MQTT publication succeeded, and gaps in captures remain gaps
+in this history. Keep exports outside the repository: they contain device data.
+By default, a capture read or validation error aborts the export before CSV is
+written. `--skip-errors` reports failures on stderr, retains validated packets
+before each error, and skips the remainder of that file. Redirect stderr to
+save a record of those gaps.
+
 ### Experimental printer: `print`
 
 `src/bin/print.rs` contains useful exploratory grouping, frequency, and bucket
