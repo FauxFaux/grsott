@@ -87,7 +87,8 @@ pub fn read_packets_from(packets: &mut Vec<Packet>, f: File) -> anyhow::Result<(
     let mut f = pcap_file::pcapng::PcapNgReader::new(f)?;
     let mut i = 0;
     while let Some(v) = f.next_block() {
-        match v? {
+        let (block, _) = v?;
+        match block {
             InterfaceDescription(_) => (),
             EnhancedPacket(packet) => {
                 frame_packets_pcap(&packet, |p| packets.push(p))
